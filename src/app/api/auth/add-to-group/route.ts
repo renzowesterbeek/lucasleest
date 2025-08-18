@@ -1,16 +1,45 @@
 import { NextResponse } from 'next/server';
 import * as jose from 'jose';
 import { cognitoConfig, USER_GROUPS } from '@/config/cognito-config';
-import { addUserToGroup, getUserGroups } from '@/lib/auth';
-import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
+import { AdminAddUserToGroupCommand, AdminListGroupsForUserCommand, CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
 
-// Create a Cognito Identity Provider client - This client is imported by lib/auth.ts
-// and is re-exported here for consistency. The lib/auth.ts file uses this client.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+// Create a Cognito Identity Provider client
 const cognitoClient = new CognitoIdentityProviderClient({
   region: cognitoConfig.region,
 });
-/* eslint-enable @typescript-eslint/no-unused-vars */
+
+// Helper function to get user groups
+async function getUserGroups(username: string): Promise<string[]> {
+  try {
+    const command = new AdminListGroupsForUserCommand({
+      Username: username,
+      UserPoolId: cognitoConfig.userPoolId,
+    });
+    
+    const response = await cognitoClient.send(command);
+    return response.Groups?.map(group => group.GroupName || '') || [];
+  } catch (error) {
+    console.error('Error getting user groups:', error);
+    return [];
+  }
+}
+
+// Helper function to add user to group
+async function addUserToGroup(username: string, groupName: string): Promise<boolean> {
+  try {
+    const command = new AdminAddUserToGroupCommand({
+      UserPoolId: cognitoConfig.userPoolId,
+      Username: username,
+      GroupName: groupName
+    });
+    
+    await cognitoClient.send(command);
+    return true;
+  } catch (error) {
+    console.error('Error adding user to group:', error);
+    return false;
+  }
+}
 
 export async function POST(request: Request) {
   try {

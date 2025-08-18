@@ -1,23 +1,10 @@
 import { NextResponse } from 'next/server';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { cognitoConfig } from '@/config/cognito-config';
-import crypto from 'crypto';
 import { 
   CognitoIdentityProviderClient, 
   ConfirmSignUpCommand 
 } from "@aws-sdk/client-cognito-identity-provider";
-
-// Helper function to calculate SECRET_HASH
-const calculateSecretHash = (username: string): string => {
-  if (!cognitoConfig.clientSecret) {
-    return '';
-  }
-  
-  const message = username + cognitoConfig.clientId;
-  const hmac = crypto.createHmac('sha256', cognitoConfig.clientSecret);
-  hmac.update(message);
-  return hmac.digest('base64');
-};
 
 export async function POST(request: Request) {
   try {
@@ -54,16 +41,12 @@ export async function POST(request: Request) {
       region: cognitoConfig.region 
     });
     
-    // Calculate SECRET_HASH if client secret exists
-    const secretHash = cognitoConfig.clientSecret ? calculateSecretHash(username) : undefined;
-    
-    // Create the command with SECRET_HASH if needed
+    // Create the command without SECRET_HASH (no client secret)
     const confirmCommand = new ConfirmSignUpCommand({
       ClientId: cognitoConfig.clientId,
       Username: username,
       ConfirmationCode: code,
-      ForceAliasCreation: true,
-      ...(secretHash && { SecretHash: secretHash })
+      ForceAliasCreation: true
     });
     
     // Send the command

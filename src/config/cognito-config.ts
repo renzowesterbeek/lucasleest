@@ -3,7 +3,6 @@ import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-
 // Get Cognito configuration from environment variables
 const userPoolId = process.env.NEXT_PUBLIC_COGNITO_USER_POOL_ID || '';
 const clientId = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID || '';
-const clientSecret = process.env.NEXT_PUBLIC_COGNITO_CLIENT_SECRET || '';
 const region = process.env.NEXT_PUBLIC_AWS_REGION || 'eu-west-1';
 const identityPoolId = process.env.NEXT_PUBLIC_COGNITO_IDENTITY_POOL_ID || '';
 
@@ -12,8 +11,6 @@ console.log('Cognito config from cognito-config.ts:', {
   region,
   userPoolIdPresent: !!userPoolId,
   clientIdPresent: !!clientId,
-  clientSecretPresent: !!clientSecret,
-  clientSecretLength: clientSecret?.length,
   identityPoolIdPresent: !!identityPoolId
 });
 
@@ -25,7 +22,6 @@ export const cognitoConfig = {
   region,
   userPoolId,
   clientId,
-  clientSecret,
   identityPoolId,
   isConfigValid
 };

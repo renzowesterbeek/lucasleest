@@ -2,21 +2,19 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { Amplify } from 'aws-amplify';
-import { signOut, fetchUserAttributes, getCurrentUser } from 'aws-amplify/auth';
-import { awsConfig } from './auth/awsConfig';
 import { 
-  CognitoIdentityProviderClient, 
-  InitiateAuthCommand,
-  SignUpCommand,
-  ConfirmSignUpCommand,
-  ForgotPasswordCommand,
-  ConfirmForgotPasswordCommand,
-  AuthFlowType
-} from "@aws-sdk/client-cognito-identity-provider";
-import { calculateSecretHash } from './auth/utils';
-import { USER_GROUPS } from '@/config/cognito-config';
-
-// Don't initialize Amplify here - we'll do it in useEffect
+  signOut, 
+  fetchUserAttributes, 
+  getCurrentUser,
+  signIn,
+  signUp,
+  confirmSignUp,
+  resetPassword,
+  confirmResetPassword,
+  type SignUpInput,
+  type SignInInput
+} from 'aws-amplify/auth';
+import { awsConfig } from './auth/awsConfig';
 
 // Define user interface
 interface User {
@@ -55,20 +53,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [user, setUser] = useState<User | null>(null);
-  const [isAmplifyConfigured, setIsAmplifyConfigured] = useState<boolean>(false);
-  const [cognitoClient, setCognitoClient] = useState<CognitoIdentityProviderClient | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
   
   // Configuration values
   const region = process.env.NEXT_PUBLIC_AWS_REGION || 'eu-west-1';
   const userPoolId = process.env.NEXT_PUBLIC_COGNITO_USER_POOL_ID || '';
   const clientId = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID || '';
-  const clientSecret = process.env.NEXT_PUBLIC_COGNITO_CLIENT_SECRET || '';
 
   // Compute isAdmin from user groups
-  const isAdmin = user?.groups?.includes(USER_GROUPS.ADMIN) || false;
+  const isAdmin = isAuthenticated; // All authenticated users are admins
 
-  // Function to check current auth state (defined using useCallback to avoid dependency issues)
+  // Function to check current auth state using Amplify
   const checkAuthState = useCallback(async () => {
     try {
       setIsLoading(true);
@@ -78,66 +73,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return;
       }
       
-      // First check if we have tokens in localStorage
-      if (typeof window !== 'undefined') {
-        const accessToken = localStorage.getItem('accessToken');
-        const idToken = localStorage.getItem('idToken');
-        const username = localStorage.getItem('username');
-        const groups = localStorage.getItem('userGroups');
-        
-        if (accessToken && idToken && username) {
-          try {
-            const user: User = {
-              username: username,
-              email: username.includes('@') ? username : undefined,
-              groups: groups ? JSON.parse(groups) : []
-            };
-            
-            setUser(user);
-            setIsAuthenticated(true);
-            
-            // Also try to fetch user attributes from Amplify for more details
-            try {
-              // Remove the unused currentUser assignment
-              await getCurrentUser();
-              const attributes = await fetchUserAttributes();
-              
-              // Update user with additional details
-              setUser(prev => {
-                if (!prev) return prev;
-                return {
-                  ...prev,
-                  email: attributes.email || prev.email,
-                  attributes: attributes as unknown as Record<string, string>
-                };
-              });
-            } catch (e) {
-              // Continue with basic user info if Amplify fetch fails
-              console.log('Error fetching additional user details:', e);
-            }
-            
-            setIsLoading(false);
-            return;
-          } catch (e) {
-            console.log('Error with stored tokens:', e);
-            // Clear invalid tokens
-            localStorage.removeItem('accessToken');
-            localStorage.removeItem('idToken');
-            localStorage.removeItem('refreshToken');
-            localStorage.removeItem('username');
-            localStorage.removeItem('userGroups');
-          }
-        }
-      }
-      
-      // If no valid tokens in localStorage, try Amplify auth check
+      // Check if user is authenticated using Amplify
       try {
         const currentUser = await getCurrentUser();
         const attributes = await fetchUserAttributes();
-        
+
+        // Set user as authenticated (all users are admins)
         setUser({
           username: currentUser.username,
           email: attributes.email,
+          groups: ['Users'], // Default group for all users
+          permissions: ['read', 'write'], // Basic permissions for all users
           attributes: attributes as unknown as Record<string, string>
         });
         setIsAuthenticated(true);
@@ -155,7 +101,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [configError]);
 
-  // Initialize Amplify and Cognito client on component mount (client-side only)
+  // Initialize Amplify on component mount
   useEffect(() => {
     try {
       if (!userPoolId || !clientId) {
@@ -168,167 +114,48 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.log('Cognito configuration:', {
         region,
         userPoolId,
-        clientId,
-        hasClientSecret: !!clientSecret,
-        clientSecretLength: clientSecret?.length
+        clientId
       });
 
       // Configure Amplify
       Amplify.configure(awsConfig);
       console.log('Amplify configured');
-      setIsAmplifyConfigured(true);
       
-      // Initialize the Cognito client (only in browser context)
-      if (typeof window !== 'undefined') {
-        const client = new CognitoIdentityProviderClient({ 
-          region: region 
-        });
-        setCognitoClient(client);
-        console.log('Cognito client initialized');
-      }
+      // Check auth state after configuration
+      checkAuthState();
     } catch (error) {
       console.error('Error configuring auth services:', error);
       setConfigError('Failed to initialize authentication services.');
+      setIsLoading(false);
     }
-  }, [region, userPoolId, clientId, clientSecret]);
+  }, [region, userPoolId, clientId, checkAuthState]);
 
-  // Check authentication status after services are configured
-  useEffect(() => {
-    if (isAmplifyConfigured) {
-      checkAuthState();
-    }
-  }, [isAmplifyConfigured, checkAuthState]);
-
-  // Login function using CognitoIdentityProviderClient
+  // Login function using Amplify
   const login = async (username: string, password: string) => {
-    if (!cognitoClient) {
-      throw new Error('Cognito client not initialized');
-    }
-    
     setIsLoading(true);
     setConfigError(null);
     
     try {
-      // Calculate the secret hash using browser-compatible utility
-      // Only attempt to calculate if clientSecret is not empty
-      let secretHash = '';
-      if (clientSecret) {
-        try {
-          secretHash = await calculateSecretHash(username, clientId, clientSecret);
-          console.log('Secret hash calculated successfully');
-        } catch (hashError) {
-          console.error('Error calculating secret hash:', hashError);
-        }
-      } else {
-        console.log('No client secret available, skipping secret hash calculation');
-      }
+      console.log('Attempting login for:', username);
       
-      // Prepare the auth parameters
-      const params = {
-        ClientId: clientId,
-        AuthFlow: AuthFlowType.USER_PASSWORD_AUTH,
-        AuthParameters: {
-          USERNAME: username,
-          PASSWORD: password,
-          ...(secretHash ? { SECRET_HASH: secretHash } : {})
-        }
+      const signInInput: SignInInput = {
+        username,
+        password,
       };
       
-      console.log('Login attempt with params:', {
-        ...params,
-        AuthParameters: {
-          ...params.AuthParameters,
-          PASSWORD: '******', // Don't log the actual password
-          ...(secretHash ? { SECRET_HASH: '[SECRET_HASH_PRESENT]' } : {})
-        }
-      });
+      const result = await signIn(signInInput);
+      console.log('Sign in result:', result);
       
-      // Execute the InitiateAuth command
-      const command = new InitiateAuthCommand(params);
-      const response = await cognitoClient.send(command);
-      
-      console.log('Sign in successful:', !!response.AuthenticationResult);
-      
-      if (response.AuthenticationResult) {
-        // Store tokens in localStorage for persistence between page refreshes
-        if (typeof window !== 'undefined' && response.AuthenticationResult) {
-          localStorage.setItem('accessToken', response.AuthenticationResult.AccessToken || '');
-          localStorage.setItem('refreshToken', response.AuthenticationResult.RefreshToken || '');
-          localStorage.setItem('idToken', response.AuthenticationResult.IdToken || '');
-          localStorage.setItem('username', username);
-        }
-        
-        // Set user state with username
-        setUser({
-          username: username,
-          email: username.includes('@') ? username : undefined
-        });
-        
-        setIsAuthenticated(true);
-        
-        // Important: Send idToken to API to set HTTP-only cookie for server-side auth
-        try {
-          const cookieResponse = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              username,
-              password: 'REDACTED', // Password not needed by API but required by validation
-              idToken: response.AuthenticationResult.IdToken
-            }),
-          });
-          
-          if (!cookieResponse.ok) {
-            console.error('Failed to set authentication cookie:', await cookieResponse.json());
-          } else {
-            console.log('Authentication cookie set successfully');
-          }
-        } catch (e) {
-          console.error('Error setting authentication cookie:', e);
-        }
-        
-        // After successful sign-in, try to fetch full user details
-        try {
-          // Call the API to get user details including groups
-          console.log('Fetching user details with token');
-          const userResponse = await fetch('/api/auth/me', {
-            headers: {
-              Authorization: `Bearer ${response.AuthenticationResult.IdToken}`
-            }
-          });
-          
-          if (userResponse.ok) {
-            const userData = await userResponse.json();
-            console.log('User data fetched successfully:', userData);
-            if (userData.user) {
-              const groups = userData.user.groups || [];
-              const permissions = userData.user.permissions || [];
-              
-              // Update the user object with groups and permissions
-              setUser(prev => ({
-                ...prev!,
-                groups,
-                permissions,
-                email: userData.user.email || prev?.email
-              }));
-              
-              // Store groups in localStorage
-              if (typeof window !== 'undefined') {
-                localStorage.setItem('userGroups', JSON.stringify(groups));
-              }
-            }
-          } else {
-            const errorText = await userResponse.text();
-            console.error('Failed to fetch user data. Status:', userResponse.status, 'Response:', errorText);
-          }
-        } catch (e) {
-          console.error('Error fetching user data:', e);
-        }
+      if (result.isSignedIn) {
+        console.log('User signed in successfully, checking auth state...');
+        // Wait a bit for Amplify to update its internal state
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        // Check auth state after successful login
+        await checkAuthState();
+        console.log('Auth state updated after login');
       }
       
-      return response;
+      return result;
     } catch (error) {
       console.error('Login error:', error);
       throw error;
@@ -337,106 +164,51 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
-  // Register function
+  // Register function using Amplify
   const register = async (username: string, password: string, email: string) => {
-    if (!cognitoClient) {
-      throw new Error('Cognito client not initialized');
-    }
-    
     try {
-      // Calculate the secret hash only if clientSecret exists
-      let secretHash = '';
-      if (clientSecret) {
-        try {
-          secretHash = await calculateSecretHash(username, clientId, clientSecret);
-        } catch (error) {
-          console.error('Error calculating secret hash for registration:', error);
-        }
-      }
-      
-      // Prepare the sign-up parameters
-      const params = {
-        ClientId: clientId,
-        ...(secretHash ? { SecretHash: secretHash } : {}),
-        Username: username,
-        Password: password,
-        UserAttributes: [
-          {
-            Name: 'email',
-            Value: email
+      const signUpInput: SignUpInput = {
+        username,
+        password,
+        options: {
+          userAttributes: {
+            email
           }
-        ]
+        }
       };
       
-      // Execute the SignUp command
-      const command = new SignUpCommand(params);
-      const response = await cognitoClient.send(command);
-      
-      console.log('Registration result:', response);
-      return response;
+      const result = await signUp(signUpInput);
+      return result;
     } catch (error) {
       console.error('Registration error:', error);
       throw error;
     }
   };
 
-  // Confirm registration function
+  // Confirm registration function using Amplify
   const confirmRegistration = async (username: string, code: string) => {
-    if (!cognitoClient) {
-      throw new Error('Cognito client not initialized');
-    }
-    
     try {
-      // Calculate the secret hash only if clientSecret exists
-      let secretHash = '';
-      if (clientSecret) {
-        try {
-          secretHash = await calculateSecretHash(username, clientId, clientSecret);
-        } catch (error) {
-          console.error('Error calculating secret hash for confirmation:', error);
-        }
-      }
-      
-      // Prepare the confirm sign-up parameters
-      const params = {
-        ClientId: clientId,
-        ...(secretHash ? { SecretHash: secretHash } : {}),
-        Username: username,
-        ConfirmationCode: code
-      };
-      
-      // Execute the ConfirmSignUp command
-      const command = new ConfirmSignUpCommand(params);
-      const response = await cognitoClient.send(command);
-      
-      console.log('Confirm registration result:', response);
-      return response;
+      const result = await confirmSignUp({
+        username,
+        confirmationCode: code
+      });
+      return result;
     } catch (error) {
       console.error('Confirm registration error:', error);
       throw error;
     }
   };
 
-  // Logout function
+  // Logout function using Amplify
   const logout = async () => {
     setIsLoading(true);
     
     try {
-      // Clear localStorage tokens
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('idToken');
-        localStorage.removeItem('username');
-        localStorage.removeItem('userGroups');
-      }
-      
-      // Call Amplify signOut
       await signOut();
       setUser(null);
       setIsAuthenticated(false);
       
-      // Call API logout to clear cookies
+      // Call API logout to clear cookies (noop now but safe)
       await fetch('/api/auth/logout', { method: 'POST' });
     } catch (error) {
       console.error('Logout error:', error);
@@ -446,74 +218,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
-  // Forgot Password function
+  // Forgot Password function using Amplify
   const forgotPassword = async (username: string) => {
-    if (!cognitoClient) {
-      throw new Error('Cognito client not initialized');
-    }
-    
     try {
-      // Calculate the secret hash only if clientSecret exists
-      let secretHash = '';
-      if (clientSecret) {
-        try {
-          secretHash = await calculateSecretHash(username, clientId, clientSecret);
-        } catch (error) {
-          console.error('Error calculating secret hash for forgot password:', error);
-        }
-      }
-      
-      // Prepare the forgot password parameters
-      const params = {
-        ClientId: clientId,
-        ...(secretHash ? { SecretHash: secretHash } : {}),
-        Username: username
-      };
-      
-      // Execute the ForgotPassword command
-      const command = new ForgotPasswordCommand(params);
-      const response = await cognitoClient.send(command);
-      
-      console.log('Forgot password result:', response);
-      return response;
+      const result = await resetPassword({ username });
+      return result;
     } catch (error) {
       console.error('Forgot password error:', error);
       throw error;
     }
   };
 
-  // Confirm Password Reset function
+  // Confirm Password Reset function using Amplify
   const confirmPassword = async (username: string, code: string, newPassword: string) => {
-    if (!cognitoClient) {
-      throw new Error('Cognito client not initialized');
-    }
-    
     try {
-      // Calculate the secret hash only if clientSecret exists
-      let secretHash = '';
-      if (clientSecret) {
-        try {
-          secretHash = await calculateSecretHash(username, clientId, clientSecret);
-        } catch (error) {
-          console.error('Error calculating secret hash for password reset:', error);
-        }
-      }
-      
-      // Prepare the confirm password parameters
-      const params = {
-        ClientId: clientId,
-        ...(secretHash ? { SecretHash: secretHash } : {}),
-        Username: username,
-        ConfirmationCode: code,
-        Password: newPassword
-      };
-      
-      // Execute the ConfirmForgotPassword command
-      const command = new ConfirmForgotPasswordCommand(params);
-      const response = await cognitoClient.send(command);
-      
-      console.log('Confirm password reset result:', response);
-      return response;
+      const result = await confirmResetPassword({
+        username,
+        confirmationCode: code,
+        newPassword
+      });
+      return result;
     } catch (error) {
       console.error('Confirm password reset error:', error);
       throw error;

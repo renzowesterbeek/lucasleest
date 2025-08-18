@@ -8,7 +8,6 @@ console.log('Auth env vars available:', {
   region: !!process.env.NEXT_PUBLIC_AWS_REGION,
   userPoolId: !!process.env.NEXT_PUBLIC_COGNITO_USER_POOL_ID,
   userPoolClientId: !!process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID,
-  hasClientSecret: !!process.env.NEXT_PUBLIC_COGNITO_CLIENT_SECRET,
 });
 
 export const awsConfig = {
@@ -17,7 +16,7 @@ export const awsConfig = {
       region: process.env.NEXT_PUBLIC_AWS_REGION || 'eu-west-1',
       userPoolId: process.env.NEXT_PUBLIC_COGNITO_USER_POOL_ID || '',
       userPoolClientId: process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID || '',
-      userPoolClientSecret: process.env.NEXT_PUBLIC_COGNITO_CLIENT_SECRET || '',
+      // Removed userPoolClientSecret - should not be exposed client-side
     }
   }
 }; 

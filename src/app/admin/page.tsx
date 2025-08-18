@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from 'react';
 import { FileUpload } from '@/components/FileUpload';
 import dynamic from 'next/dynamic';
 import { useAuth } from '@/lib/AuthContext';
-import { useRouter } from 'next/navigation';
 
 // Dynamically import AudioPlayer with no SSR
 const AudioPlayer = dynamic(
@@ -93,8 +92,7 @@ const FeedbackBar = ({ positive = 0, negative = 0 }: { positive: number; negativ
 };
 
 export default function PodcastAdminPage() {
-  const router = useRouter();
-  const { isAuthenticated, isLoading: isAuthLoading, isAdmin } = useAuth();
+  const { isLoading: isAuthLoading } = useAuth();
   const formRef = useRef<HTMLFormElement>(null);
 
   // State management - MOVED ALL STATE HOOKS BEFORE CONDITIONAL RETURNS
@@ -176,12 +174,14 @@ export default function PodcastAdminPage() {
     }
   };
 
-  // Redirect to login if not authenticated or not an admin
-  useEffect(() => {
-    if (!isAuthLoading && (!isAuthenticated || !isAdmin)) {
-      router.push('/login');
-    }
-  }, [isAuthenticated, isAuthLoading, isAdmin, router]);
+  // Redirect to login if not authenticated
+  // Auth is now handled by admin layout's <Authenticator>, so no redirect needed here
+  // useEffect(() => {
+  //   console.log('Admin page - Auth state:', { isAuthenticated, isAuthLoading });
+  //   if (!isAuthLoading && !isAuthenticated) {
+  //     router.push('/login');
+  //   }
+  // }, [isAuthenticated, isAuthLoading, router]);
 
   // Add podcast fetching effect right after the first effect for consistent hook ordering
   useEffect(() => {
@@ -198,9 +198,9 @@ export default function PodcastAdminPage() {
   }
 
   // Don't render anything if not authenticated or not admin
-  if (!isAuthenticated || !isAdmin) {
-    return null;
-  }
+  // if (!isAuthenticated) {
+  //   return null;
+  // }
 
   const handleGenerateSummary = async () => {
     if (!title || !author) {
@@ -461,6 +461,9 @@ export default function PodcastAdminPage() {
           <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
           <p className="mt-2 text-sm text-gray-600">Manage your podcasts and book reviews</p>
         </div>
+
+        {/* User Management Section - Only visible to admins */}
+        {/* Removed admin-only user management section */}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Left Column - Book Management */}

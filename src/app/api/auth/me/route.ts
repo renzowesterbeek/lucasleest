@@ -1,13 +1,49 @@
 import { NextResponse } from 'next/server';
 import * as jose from 'jose';
 import { cognitoConfig } from '@/config/cognito-config';
-import { getUserGroups, getUserPermissions } from '@/lib/auth';
-import { AdminGetUserCommand, CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
+import { AdminGetUserCommand, AdminListGroupsForUserCommand, CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
 
 // Create a Cognito Identity Provider client
 const cognitoClient = new CognitoIdentityProviderClient({
   region: cognitoConfig.region,
 });
+
+// Helper function to get user groups
+async function getUserGroups(username: string): Promise<string[]> {
+  try {
+    const command = new AdminListGroupsForUserCommand({
+      Username: username,
+      UserPoolId: cognitoConfig.userPoolId,
+    });
+    
+    const response = await cognitoClient.send(command);
+    return response.Groups?.map(group => group.GroupName || '') || [];
+  } catch (error) {
+    console.error('Error getting user groups:', error);
+    return [];
+  }
+}
+
+// Helper function to get user permissions based on groups
+function getUserPermissions(groups: string[]): string[] {
+  const permissions: string[] = [];
+  
+  if (groups.includes('Admins')) {
+    permissions.push(
+      'admin:read',
+      'admin:write', 
+      'admin:delete',
+      'user:read',
+      'user:write'
+    );
+  }
+  
+  if (groups.includes('Users')) {
+    permissions.push('user:read');
+  }
+  
+  return permissions;
+}
 
 export async function GET(request: Request) {
   try {

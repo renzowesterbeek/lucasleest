@@ -116,13 +116,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="nl" className={lato.className}>
-      <body className="bg-[#f2f0e9]">
+      <body className="bg-[#f2f0e9] h-screen flex flex-col overflow-hidden">
         <AuthProvider>
           <NavBar />
-          <main className="pt-16">
+          <main className="pt-16 flex-1 overflow-auto">
             {children}
           </main>
-          <footer className="bg-[#1a1f36] mt-12">
+          <footer className="bg-[#1a1f36] flex-shrink-0">
             <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
               <p className="text-center text-sm text-[#f2f0e9]">
                 Een Amsterdams leesbevorderingsproject door Lucas & Renzo Westerbeek. Powered by{' '}
