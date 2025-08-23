@@ -89,14 +89,14 @@ function NavBar() {
               </button>
             ) : (
               <Link
-                href="/login"
+                href="/admin"
                 className={`text-[#1a1f36] transition-colors font-medium relative ${
-                  isActive('/login') 
+                  isActive('/admin') 
                     ? 'text-[#cc7c5e]' 
                     : 'hover:text-[#cc7c5e]'
                 }`}
               >
-                {isActive('/login') && (
+                {isActive('/admin') && (
                   <span className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-[#cc7c5e] rounded-full" />
                 )}
                 Inloggen

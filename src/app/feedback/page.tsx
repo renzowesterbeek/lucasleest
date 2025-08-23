@@ -83,8 +83,8 @@ export default function FeedbackPage() {
               Feedback & Suggesties
             </h1>
             <p className="text-primary-text-color/80 mb-6">
-              We horen graag van je! Laat ons weten wat je van Lucas Leest vindt of suggereer een boek 
-              dat je graag besproken zou zien worden.
+              We horen graag van je! Laat aan Meester Lucas weten wat je van Lucas Leest vindt of suggereer een boek 
+              dat je graag besproken zou zien worden door Lucas en Betsie.
             </p>
           </div>
 
@@ -109,7 +109,7 @@ export default function FeedbackPage() {
 
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-primary-text-color">
-                Naam
+                Je naam
               </label>
               <input
                 type="text"
@@ -124,7 +124,7 @@ export default function FeedbackPage() {
 
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-primary-text-color">
-                E-mail
+                Je e-mail*
               </label>
               <input
                 type="email"
@@ -141,7 +141,7 @@ export default function FeedbackPage() {
               <>
                 <div>
                   <label htmlFor="bookTitle" className="block text-sm font-medium text-primary-text-color">
-                    Boektitel
+                    Boektitel*
                   </label>
                   <input
                     type="text"

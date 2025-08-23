@@ -14,7 +14,7 @@ import {
   type SignUpInput,
   type SignInInput
 } from 'aws-amplify/auth';
-import { awsConfig } from './auth/awsConfig';
+
 
 // Define user interface
 interface User {
@@ -118,7 +118,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
       });
 
       // Configure Amplify
-      Amplify.configure(awsConfig);
+      Amplify.configure({
+        Auth: {
+          Cognito: {
+            userPoolId,
+            userPoolClientId: clientId
+          }
+        }
+      });
       console.log('Amplify configured');
       
       // Check auth state after configuration
@@ -207,9 +214,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await signOut();
       setUser(null);
       setIsAuthenticated(false);
-      
-      // Call API logout to clear cookies (noop now but safe)
-      await fetch('/api/auth/logout', { method: 'POST' });
     } catch (error) {
       console.error('Logout error:', error);
       throw error;
