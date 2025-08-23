@@ -3,6 +3,8 @@ frontend:
   phases:
     preBuild:
       commands:
+        # Specify Node.js version
+        - nvm use 20
         # Use custom npm cache directory
         - export npm_config_cache=$(pwd)/.npm-cache
         # Install dependencies with specific flags for faster installation

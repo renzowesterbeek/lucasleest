@@ -12,7 +12,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 				<p className="text-lg text-gray-600">Alleen voor beheerders</p>
 			</div>
 			
-			<Authenticator>
+			<Authenticator hideSignUp={true}>
 				{() => (
 					<div className="flex-1">
 						{children}
