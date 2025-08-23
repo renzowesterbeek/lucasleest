@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { FileUpload } from '@/components/FileUpload';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 
 // Dynamically import AudioPlayer with no SSR
@@ -93,6 +94,7 @@ const FeedbackBar = ({ positive = 0, negative = 0 }: { positive: number; negativ
 };
 
 export default function PodcastAdminPage() {
+  const pathname = usePathname();
   const formRef = useRef<HTMLFormElement>(null);
 
   // State management - MOVED ALL STATE HOOKS BEFORE CONDITIONAL RETURNS
@@ -247,7 +249,7 @@ export default function PodcastAdminPage() {
       const bookTitle = formData.get('title') as string;
       const bookAuthor = formData.get('author') as string;
       
-      let newCoverKey = 'default-cover.jpg'; // Default cover image key
+      let newCoverKey = 'default-cover.png'; // Default cover image key
 
       // Only handle cover image upload if a file is selected
       if (coverFile) {
@@ -395,14 +397,19 @@ export default function PodcastAdminPage() {
 
   const handlePodcastPlay = async (podcast: Podcast) => {
     try {
-      await fetch('/api/analytics/record', {
+      await fetch('/api/analytics', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          bookId: podcast.id,
-          event: 'audio_played'
+          event: 'audio_played',
+          properties: {
+            bookId: podcast.id,
+            title: podcast.title,
+            author: podcast.author
+          },
+          timestamp: new Date().toISOString(),
         }),
       });
     } catch (error: unknown) {
@@ -447,26 +454,48 @@ export default function PodcastAdminPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-        {/* Navigation */}
-        <div className="mb-6">
-          <nav className="flex space-x-4">
+        {/* Admin Navigation */}
+        <div className="mb-8">
+          <nav className="flex space-x-1 bg-white p-1 rounded-lg shadow-sm border border-gray-200">
             <Link
               href="/admin"
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                pathname === '/admin' 
+                  ? 'bg-blue-600 text-white shadow-sm' 
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50'
+              }`}
             >
               Dashboard
             </Link>
             <Link
               href="/admin/feedback"
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                pathname === '/admin/feedback' 
+                  ? 'bg-blue-600 text-white shadow-sm' 
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50'
+              }`}
             >
               Feedback
             </Link>
             <Link
               href="/admin/recensie-zoeker"
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                pathname === '/admin/recensie-zoeker' 
+                  ? 'bg-blue-600 text-white shadow-sm' 
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50'
+              }`}
             >
               Recensie Zoeker
+            </Link>
+            <Link
+              href="/admin/analytics"
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                pathname === '/admin/analytics' 
+                  ? 'bg-blue-600 text-white shadow-sm' 
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50'
+              }`}
+            >
+              Analytics
             </Link>
           </nav>
         </div>

@@ -14,6 +14,29 @@ const lato = Lato({
   display: 'swap',
 })
 
+// Analytics tracking function
+const trackWebsiteVisit = async (pathname: string) => {
+  try {
+    await fetch('/api/analytics', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        event: 'website_visited',
+        properties: {
+          pathname,
+          page: pathname === '/' ? 'home' : pathname.substring(1),
+        },
+        timestamp: new Date().toISOString(),
+      }),
+    });
+  } catch (error) {
+    // Silently fail in case analytics is not available
+    console.debug('Analytics tracking failed:', error);
+  }
+};
+
 // NavBar component with authentication awareness
 function NavBar() {
   const pathname = usePathname();
@@ -65,6 +88,19 @@ function NavBar() {
             </Link>
           </div>
           <nav className="hidden md:flex items-center space-x-6">
+            <Link 
+              href="/" 
+              className={`text-[#1a1f36] transition-colors font-medium relative ${
+                isActive('/') 
+                  ? 'text-[#cc7c5e]' 
+                  : 'hover:text-[#cc7c5e]'
+              }`}
+            >
+              {isActive('/') && (
+                <span className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-[#cc7c5e] rounded-full" />
+              )}
+              Boekenkast
+            </Link>
             <Link 
               href="/over" 
               className={`text-[#1a1f36] transition-colors font-medium relative ${
@@ -146,6 +182,13 @@ export default function RootLayout({
 }: {
   children: React.ReactNode
 }) {
+  const pathname = usePathname();
+
+  // Track website visits
+  useEffect(() => {
+    trackWebsiteVisit(pathname);
+  }, [pathname]);
+
   return (
     <html lang="nl" className={lato.className}>
       <body className="bg-[#f2f0e9] h-screen flex flex-col overflow-hidden">

@@ -17,22 +17,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
 	return (
 		<Authenticator hideSignUp={true}>
-			{({ signOut, user }) => (
+			{({ user }) => (
 				<div className="min-h-screen flex flex-col">
-					{/* Header with logout option */}
+					{/* Simple admin header */}
 					<div className="bg-white shadow-sm border-b">
 						<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-							<div className="flex justify-between items-center py-4">
-								<div>
-									<h1 className="text-2xl font-bold text-gray-900">Achter de boekenkast</h1>
-									<p className="text-sm text-gray-600">Welkom, {user?.username}</p>
-								</div>
-								<button
-									onClick={signOut}
-									className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-								>
-									Uitloggen
-								</button>
+							<div className="py-4">
+								<h1 className="text-2xl font-bold text-gray-900">Achter de boekenkast</h1>
+								<p className="text-sm text-gray-600">Welkom, {user?.username}</p>
 							</div>
 						</div>
 					</div>

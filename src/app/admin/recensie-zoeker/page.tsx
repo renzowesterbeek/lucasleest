@@ -1,12 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 interface BookSummary {
   content: string;
 }
 
 export default function ExperimentalRecensieZoeker() {
+  const pathname = usePathname();
   // State management
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
@@ -61,27 +64,49 @@ export default function ExperimentalRecensieZoeker() {
           </p>
         </div>
 
-        {/* Navigation */}
-        <div className="mb-6">
-          <nav className="flex space-x-4">
-            <a
+        {/* Admin Navigation */}
+        <div className="mb-8">
+          <nav className="flex space-x-1 bg-white p-1 rounded-lg shadow-sm border border-gray-200">
+            <Link
               href="/admin"
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                pathname === '/admin' 
+                  ? 'bg-blue-600 text-white shadow-sm' 
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50'
+              }`}
             >
               Dashboard
-            </a>
-            <a
+            </Link>
+            <Link
               href="/admin/feedback"
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                pathname === '/admin/feedback' 
+                  ? 'bg-blue-600 text-white shadow-sm' 
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50'
+              }`}
             >
               Feedback
-            </a>
-            <a
+            </Link>
+            <Link
               href="/admin/recensie-zoeker"
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                pathname === '/admin/recensie-zoeker' 
+                  ? 'bg-blue-600 text-white shadow-sm' 
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50'
+              }`}
             >
               Recensie Zoeker
-            </a>
+            </Link>
+            <Link
+              href="/admin/analytics"
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                pathname === '/admin/analytics' 
+                  ? 'bg-blue-600 text-white shadow-sm' 
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50'
+              }`}
+            >
+              Analytics
+            </Link>
           </nav>
         </div>
 
