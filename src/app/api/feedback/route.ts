@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, PutCommand, ScanCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 
 const client = new DynamoDBClient({
   region: process.env.REGION || 'eu-west-1',
@@ -75,6 +75,74 @@ export async function POST(request: Request) {
     console.error('Error storing feedback:', error);
     return NextResponse.json(
       { error: 'Failed to store feedback' },
+      { status: 500 }
+    );
+  }
+} 
+
+export async function GET() {
+  try {
+    // Fetch all feedback items from DynamoDB
+    const result = await docClient.send(
+      new ScanCommand({
+        TableName: 'LucasLeestFeedback',
+      })
+    );
+
+    // Sort by creation date (newest first)
+    const sortedItems = result.Items?.sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    ) || [];
+
+    return NextResponse.json({ feedback: sortedItems });
+  } catch (error) {
+    console.error('Error fetching feedback:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch feedback' },
+      { status: 500 }
+    );
+  }
+} 
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const { id, status } = body;
+
+    if (!id || !status) {
+      return NextResponse.json(
+        { error: 'Missing required fields: id and status' },
+        { status: 400 }
+      );
+    }
+
+    if (!['new', 'read', 'archived'].includes(status)) {
+      return NextResponse.json(
+        { error: 'Invalid status. Must be new, read, or archived' },
+        { status: 400 }
+      );
+    }
+
+    // Update feedback status in DynamoDB
+    await docClient.send(
+      new UpdateCommand({
+        TableName: 'LucasLeestFeedback',
+        Key: { id },
+        UpdateExpression: 'SET #status = :status',
+        ExpressionAttributeNames: {
+          '#status': 'status',
+        },
+        ExpressionAttributeValues: {
+          ':status': status,
+        },
+      })
+    );
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Error updating feedback:', error);
+    return NextResponse.json(
+      { error: 'Failed to update feedback' },
       { status: 500 }
     );
   }

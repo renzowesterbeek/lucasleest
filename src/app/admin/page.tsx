@@ -3,7 +3,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { FileUpload } from '@/components/FileUpload';
 import dynamic from 'next/dynamic';
-import { useAuth } from '@/lib/AuthContext';
+import Link from 'next/link';
+
 
 // Dynamically import AudioPlayer with no SSR
 const AudioPlayer = dynamic(
@@ -92,7 +93,6 @@ const FeedbackBar = ({ positive = 0, negative = 0 }: { positive: number; negativ
 };
 
 export default function PodcastAdminPage() {
-  const { isLoading: isAuthLoading } = useAuth();
   const formRef = useRef<HTMLFormElement>(null);
 
   // State management - MOVED ALL STATE HOOKS BEFORE CONDITIONAL RETURNS
@@ -188,19 +188,9 @@ export default function PodcastAdminPage() {
     fetchPodcasts();
   }, []);
 
-  // Show loading state while checking authentication
-  if (isAuthLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-lg">Checking authentication...</div>
-      </div>
-    );
-  }
 
-  // Don't render anything if not authenticated or not admin
-  // if (!isAuthenticated) {
-  //   return null;
-  // }
+
+
 
   const handleGenerateSummary = async () => {
     if (!title || !author) {
@@ -455,11 +445,30 @@ export default function PodcastAdminPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-          <p className="mt-2 text-sm text-gray-600">Manage your podcasts and book reviews</p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        {/* Navigation */}
+        <div className="mb-6">
+          <nav className="flex space-x-4">
+            <Link
+              href="/admin"
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            >
+              Dashboard
+            </Link>
+            <Link
+              href="/admin/feedback"
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            >
+              Feedback
+            </Link>
+            <Link
+              href="/admin/recensie-zoeker"
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            >
+              Recensie Zoeker
+            </Link>
+          </nav>
         </div>
 
         {/* User Management Section - Only visible to admins */}
@@ -659,7 +668,6 @@ export default function PodcastAdminPage() {
             </div>
           </div>
         )}
-      </div>
     </div>
   );
 }

@@ -50,8 +50,42 @@ export default function ExperimentalRecensieZoeker() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-6 bg-background-DEFAULT rounded-lg shadow">
-      <h1 className="text-2xl font-semibold mb-6 text-primary">Experimentele RecensieZoeker</h1>
+    <div className="min-h-screen bg-[#f2f0e9] p-6">
+      <div className="max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-primary-text-color mb-2">
+            Experimentele RecensieZoeker
+          </h1>
+          <p className="text-primary-text-color/80">
+            Zoek en genereer boekrecensies met behulp van de Perplexity API
+          </p>
+        </div>
+
+        {/* Navigation */}
+        <div className="mb-6">
+          <nav className="flex space-x-4">
+            <a
+              href="/admin"
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            >
+              Dashboard
+            </a>
+            <a
+              href="/admin/feedback"
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            >
+              Feedback
+            </a>
+            <a
+              href="/admin/recensie-zoeker"
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            >
+              Recensie Zoeker
+            </a>
+          </nav>
+        </div>
+
+        <div className="bg-background-paper rounded-xl shadow-lg border border-background-muted p-6">
 
       {error && (
         <div className="p-4 mb-6 rounded-md bg-error-light text-error border border-error/20">
@@ -111,6 +145,8 @@ export default function ExperimentalRecensieZoeker() {
             </div>
           </div>
         )}
+      </div>
+        </div>
       </div>
     </div>
   );

@@ -4,8 +4,9 @@ import './globals.css'
 import { Lato } from 'next/font/google'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { AuthProvider } from '@/lib/AuthContext'
-import { useAuth } from '@/lib/AuthContext'
+import { useEffect, useState } from 'react'
+import { getCurrentUser, signOut } from 'aws-amplify/auth'
+import { configureAmplify } from '@/lib/amplify'
 
 const lato = Lato({
   subsets: ['latin'],
@@ -13,10 +14,39 @@ const lato = Lato({
   display: 'swap',
 })
 
-// NavBar component to access auth context
+// NavBar component with authentication awareness
 function NavBar() {
   const pathname = usePathname();
-  const { isAuthenticated, isAdmin, logout } = useAuth();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function checkAuthState() {
+      try {
+        // Configure Amplify first
+        configureAmplify();
+        
+        // Check if user is authenticated
+        await getCurrentUser();
+        setIsAuthenticated(true);
+      } catch {
+        setIsAuthenticated(false);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    checkAuthState();
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      setIsAuthenticated(false);
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
 
   const isActive = (path: string) => {
     return pathname === path;
@@ -62,45 +92,47 @@ function NavBar() {
               Feedback
             </Link>
             
-            {/* Admin link for authenticated admin users */}
-            {isAdmin && (
-              <Link 
-                href="/admin" 
-                className={`text-[#1a1f36] transition-colors font-medium relative ${
-                  isActive('/admin') || pathname.startsWith('/admin/') 
-                    ? 'text-[#cc7c5e]' 
-                    : 'hover:text-[#cc7c5e]'
-                }`}
-              >
-                {(isActive('/admin') || pathname.startsWith('/admin/')) && (
-                  <span className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-[#cc7c5e] rounded-full" />
+            {/* Authentication-aware login/logout */}
+            {!isLoading && (
+              <>
+                {isAuthenticated ? (
+                  <>
+                    <Link
+                      href="/admin"
+                      className={`text-[#1a1f36] transition-colors font-medium relative ${
+                        isActive('/admin') || pathname.startsWith('/admin/')
+                          ? 'text-[#cc7c5e]' 
+                          : 'hover:text-[#cc7c5e]'
+                      }`}
+                    >
+                      {(isActive('/admin') || pathname.startsWith('/admin/')) && (
+                        <span className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-[#cc7c5e] rounded-full" />
+                      )}
+                      Admin
+                    </Link>
+                    <button
+                      onClick={handleLogout}
+                      className="text-[#1a1f36] hover:text-[#cc7c5e] transition-colors font-medium"
+                    >
+                      Uitloggen
+                    </button>
+                  </>
+                ) : (
+                  <Link
+                    href="/admin"
+                    className={`text-[#1a1f36] transition-colors font-medium relative ${
+                      isActive('/admin') 
+                        ? 'text-[#cc7c5e]' 
+                        : 'hover:text-[#cc7c5e]'
+                    }`}
+                  >
+                    {isActive('/admin') && (
+                      <span className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-[#cc7c5e] rounded-full" />
+                    )}
+                    Inloggen
+                  </Link>
                 )}
-                Admin
-              </Link>
-            )}
-            
-            {/* Login/Logout links */}
-            {isAuthenticated ? (
-              <button
-                onClick={() => logout()}
-                className="text-[#1a1f36] hover:text-[#cc7c5e] transition-colors font-medium"
-              >
-                Uitloggen
-              </button>
-            ) : (
-              <Link
-                href="/admin"
-                className={`text-[#1a1f36] transition-colors font-medium relative ${
-                  isActive('/admin') 
-                    ? 'text-[#cc7c5e]' 
-                    : 'hover:text-[#cc7c5e]'
-                }`}
-              >
-                {isActive('/admin') && (
-                  <span className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-[#cc7c5e] rounded-full" />
-                )}
-                Inloggen
-              </Link>
+              </>
             )}
           </nav>
         </div>
@@ -117,36 +149,34 @@ export default function RootLayout({
   return (
     <html lang="nl" className={lato.className}>
       <body className="bg-[#f2f0e9] h-screen flex flex-col overflow-hidden">
-        <AuthProvider>
-          <NavBar />
-          <main className="pt-16 flex-1 overflow-auto">
-            {children}
-          </main>
-          <footer className="bg-[#1a1f36] flex-shrink-0">
-            <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-              <p className="text-center text-sm text-[#f2f0e9]">
-                Een Amsterdams leesbevorderingsproject door Lucas & Renzo Westerbeek. Powered by{' '}
-                <a 
-                  href="https://www.anthropic.com/claude" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="text-[#edece4] hover:text-white transition-colors"
-                >
-                  Claude
-                </a>
-                {' '}&{' '}
-                <a 
-                  href="https://elevenlabs.io" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="text-[#edece4] hover:text-white transition-colors"
-                >
-                  ElevenLabs
-                </a>
-              </p>
-            </div>
-          </footer>
-        </AuthProvider>
+        <NavBar />
+        <main className="pt-16 flex-1 overflow-auto">
+          {children}
+        </main>
+        <footer className="bg-[#1a1f36] flex-shrink-0">
+          <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+            <p className="text-center text-sm text-[#f2f0e9]">
+              Een Amsterdams leesbevorderingsproject door Lucas & Renzo Westerbeek. Powered by{' '}
+              <a 
+                href="https://www.anthropic.com/claude" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-[#edece4] hover:text-white transition-colors"
+              >
+                Claude
+              </a>
+              {' '}&{' '}
+              <a 
+                href="https://elevenlabs.io" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-[#edece4] hover:text-white transition-colors"
+              >
+                ElevenLabs
+              </a>
+            </p>
+          </div>
+        </footer>
       </body>
     </html>
   )
